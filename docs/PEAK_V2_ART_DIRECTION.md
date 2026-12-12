@@ -12,7 +12,7 @@ These are high-level art references only. PEAK uses its own geometry, materials,
 2. **Cyan / amber urban contrast:** cool glass and teal paint balanced with warm lane markings and small emissive shop accents.
 3. **Readable mobile detail:** simple silhouettes, original low-poly props, MultiMesh façade windows, restrained lighting and no expensive real-time reflection pipeline.
 
-## Current implementation
+## Rendering and shader milestone\n- Custom sky shader with a stylized blue-to-warm horizon gradient, a soft sun halo and procedural cloud shapes rendered in a half-resolution sky pass.\n- AgX tone mapping, restrained bloom, depth fog with aerial perspective, and subtle saturation/contrast tuning.\n- A lightweight full-screen grade adds gentle vignette, fine grain and very subtle chromatic separation; it is drawn beneath the HUD.\n- Balanced quality enables modest SSAO; High additionally enables half-resolution screen-space reflections. Performance disables both.\n- PBR material wiring now consumes the existing AO/roughness/metallic maps as well as albedo and normal maps, rather than discarding the packed material channels.\n\n## Current implementation
 - Daylight procedural sky, filmic tonemapping and warm directional lighting.
 - Existing repository PBR maps used for dry river pebble ground, sparse grass planters, reinforced concrete buildings and metal accents.
 - MultiMesh window arrays on all four building faces, façade trim, sign backplates, emissive accents and distant skyline silhouettes.
@@ -20,9 +20,9 @@ These are high-level art references only. PEAK uses its own geometry, materials,
 - An original teal sport hatchback with a third-person camera, arcade driving, steering, throttle, reverse/braking, speed display and wheel spin.
 
 ## Mobile budget
-Keep the world geometry modular and static where possible. Keep window arrays in MultiMesh, keep distant towers low-detail, avoid per-building shadow-casting lights, and do not enable costly screen-space reflections by default. Profile texture memory, draw calls, frame time and heat on the target Android phone before increasing scene density.
+The project currently selects Forward+ for the mobile renderer override so SSAO and SSR can be used; Godot documents that these screen-space effects are not available in its Mobile renderer, while glow, fog, adjustments and full-screen quad shaders are. This is a deliberate visual-quality/performance trade-off, not a guarantee of stable FPS on every phone. The Android default is Balanced (SSAO on, SSR off); High enables SSR and may be too costly for longer sessions on the S23 FE. Performance disables both. Keep the world geometry modular and static, keep window arrays in MultiMesh, keep distant towers low-detail, and profile GPU frame time, texture memory and thermal behavior on device before raising quality.
 
-## Next art milestones
+## Verification\nRun `godot --headless --path . --script res://game/tests/compile_shaders.gd` after importing the project. The current editing environment has no Godot executable, so the shaders and visual scene have not been compiled or viewed in-engine yet.\n\n## Next art milestones
 - Storefront variety and readable original signage.
 - A few distinct traffic vehicles and lightweight traffic behavior.
 - Optional rain / wet-road weather mode and a day-night cycle.
