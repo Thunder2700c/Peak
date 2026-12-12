@@ -1,4 +1,5 @@
 shader_type sky;
+render_mode use_half_res_pass;
 
 uniform vec3 zenith_color : source_color = vec3(0.16, 0.36, 0.62);
 uniform vec3 horizon_color : source_color = vec3(0.78, 0.83, 0.86);
@@ -39,22 +40,27 @@ float fbm(vec2 p) {
 void sky() {
 	vec3 direction = normalize(EYEDIR);
 	float height = direction.y;
-	float sky_blend = smoothstep(-0.08, 0.72, height);
-	vec3 color = mix(lower_horizon_color, horizon_color, smoothstep(-0.18, 0.08, height));
-	color = mix(color, zenith_color, sky_blend);
 
-	vec2 cloud_uv = vec2(atan(direction.x, direction.z) * 0.15915494 + 0.5, height * 1.9 + 0.22);
-	float cloud_noise = fbm(cloud_uv * vec2(5.5, 3.0));
-	float cloud_mask = smoothstep(0.68 - cloud_coverage * 0.32, 0.86 - cloud_coverage * 0.22, cloud_noise);
-	cloud_mask *= smoothstep(0.02, 0.18, height);
-	color = mix(color, cloud_color, cloud_mask * cloud_opacity);
+	if (AT_HALF_RES_PASS) {
+		vec2 cloud_uv = vec2(atan(direction.x, direction.z) * 0.15915494 + 0.5, height * 1.9 + 0.22);
+		float cloud_noise = fbm(cloud_uv * vec2(5.5, 3.0));
+		float cloud_mask = smoothstep(0.68 - cloud_coverage * 0.32, 0.86 - cloud_coverage * 0.22, cloud_noise);
+		cloud_mask *= smoothstep(0.02, 0.18, height);
+		COLOR = cloud_color;
+		ALPHA = cloud_mask * cloud_opacity;
+	} else {
+		float sky_blend = smoothstep(-0.08, 0.72, height);
+		vec3 color = mix(lower_horizon_color, horizon_color, smoothstep(-0.18, 0.08, height));
+		color = mix(color, zenith_color, sky_blend);
 
-	float sun_amount = max(dot(direction, normalize(LIGHT0_DIRECTION)), 0.0);
-	float broad_glow = pow(sun_amount, 12.0) * sun_glow;
-	float sun_disc = smoothstep(0.99935, 0.99982, sun_amount);
-	color += vec3(1.0, 0.73, 0.48) * (broad_glow + sun_disc * 1.6);
+		float sun_amount = max(dot(direction, normalize(LIGHT0_DIRECTION)), 0.0);
+		float broad_glow = pow(sun_amount, 12.0) * sun_glow;
+		float sun_disc = smoothstep(0.99935, 0.99982, sun_amount);
+		color += vec3(1.0, 0.73, 0.48) * (broad_glow + sun_disc * 1.6);
 
-	float horizon_haze = exp(-abs(height) * 9.0);
-	color = mix(color, horizon_color, horizon_haze * 0.12);
-	COLOR = color;
+		float horizon_haze = exp(-abs(height) * 9.0);
+		color = mix(color, horizon_color, horizon_haze * 0.12);
+		color = mix(color, HALF_RES_COLOR.rgb, HALF_RES_COLOR.a);
+		COLOR = color;
+	}
 }
