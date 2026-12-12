@@ -20,6 +20,10 @@ static func install_defaults() -> void:
 	_add_key("load_game", KEY_F9)
 	_add_key("restart", KEY_R)
 	_add_key("pause", KEY_ESCAPE)
+	_add_key("vehicle_accelerate", KEY_W)
+	_add_key("vehicle_reverse", KEY_S)
+	_add_key("vehicle_steer_left", KEY_A)
+	_add_key("vehicle_steer_right", KEY_D)
 	_add_pad_button("jump", JOY_BUTTON_A)
 	_add_pad_button("interact", JOY_BUTTON_X)
 	_add_pad_button("fire", JOY_BUTTON_RIGHT_SHOULDER)
@@ -30,6 +34,10 @@ static func install_defaults() -> void:
 	_add_pad_axis("move_right", JOY_AXIS_LEFT_X, 1.0)
 	_add_pad_axis("move_forward", JOY_AXIS_LEFT_Y, -1.0)
 	_add_pad_axis("move_back", JOY_AXIS_LEFT_Y, 1.0)
+	_add_pad_axis("vehicle_steer_left", JOY_AXIS_LEFT_X, -1.0)
+	_add_pad_axis("vehicle_steer_right", JOY_AXIS_LEFT_X, 1.0)
+	_add_pad_axis("vehicle_accelerate", JOY_AXIS_LEFT_Y, -1.0)
+	_add_pad_axis("vehicle_reverse", JOY_AXIS_LEFT_Y, 1.0)
 
 static func _ensure_action(action: StringName) -> void:
 	if not InputMap.has_action(action):
