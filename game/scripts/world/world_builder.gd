@@ -73,7 +73,7 @@ func _textured_material(albedo_path: String, normal_path: String, tint: Color, a
 	if not ao_path.is_empty():
 		material.ao_enabled = true
 		material.ao_texture = load(ao_path) as Texture2D
-	material.roughness = 0.9 if "ground_textures" in albedo_path else 0.72
+	material.roughness = 1.0 if not arm_path.is_empty() or not roughness_path.is_empty() else (0.9 if "ground_textures" in albedo_path else 0.72)
 	material.uv1_scale = Vector3(8, 8, 1) if "ground_textures" in albedo_path else Vector3(2.5, 2.5, 1)
 	return material
 
