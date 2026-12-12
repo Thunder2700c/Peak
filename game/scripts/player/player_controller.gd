@@ -14,6 +14,7 @@ signal flashlight_changed(is_on: bool)
 @export_category("Look")
 @export var mouse_sensitivity: float = 0.0022
 @export var touch_sensitivity: float = 0.0032
+@export var gamepad_look_speed: float = 2.4
 @export var max_pitch_degrees: float = 85.0
 @export_category("Survival")
 @export var max_health: float = 100.0
@@ -60,6 +61,14 @@ func _apply_look(delta: Vector2, sensitivity: float) -> void:
 	rotate_y(-delta.x * sensitivity)
 	var pitch := head.rotation.x - delta.y * sensitivity
 	head.rotation.x = clampf(pitch, deg_to_rad(-max_pitch_degrees), deg_to_rad(max_pitch_degrees))
+
+func _process(delta: float) -> void:
+	var pads := Input.get_connected_joypads()
+	if not pads.is_empty():
+		var device_id: int = pads[0]
+		var look := Vector2(Input.get_joy_axis(device_id, JOY_AXIS_RIGHT_X), Input.get_joy_axis(device_id, JOY_AXIS_RIGHT_Y))
+		if look.length() > 0.16:
+			_apply_look(look * gamepad_look_speed * delta / touch_sensitivity, touch_sensitivity)
 
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
