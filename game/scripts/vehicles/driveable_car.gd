@@ -54,6 +54,9 @@ func exit_vehicle() -> void:
 		return
 	var player := _driver
 	_driver = null
+	for action in _touch_drive:
+		_touch_drive[action] = false
+	velocity = Vector3.ZERO
 	vehicle_camera.current = false
 	var exit_position := global_position + global_basis.x * 1.8 + Vector3.UP * 0.1
 	player.exit_vehicle(exit_position)
