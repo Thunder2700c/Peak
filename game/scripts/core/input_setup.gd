@@ -15,11 +15,15 @@ static func install_defaults() -> void:
 	_add_key("interact", KEY_E)
 	_add_key("fire", KEY_F)
 	_add_key("flashlight", KEY_L)
+	_add_key("use_medkit", KEY_H)
+	_add_key("save_game", KEY_F5)
+	_add_key("load_game", KEY_F9)
 	_add_key("pause", KEY_ESCAPE)
 	_add_pad_button("jump", JOY_BUTTON_A)
 	_add_pad_button("interact", JOY_BUTTON_X)
 	_add_pad_button("fire", JOY_BUTTON_RIGHT_SHOULDER)
 	_add_pad_button("flashlight", JOY_BUTTON_Y)
+	_add_pad_button("use_medkit", JOY_BUTTON_B)
 	_add_pad_button("sprint", JOY_BUTTON_LEFT_STICK)
 	_add_pad_axis("move_left", JOY_AXIS_LEFT_X, -1.0)
 	_add_pad_axis("move_right", JOY_AXIS_LEFT_X, 1.0)
@@ -34,17 +38,26 @@ static func _add_key(action: StringName, key: int) -> void:
 	_ensure_action(action)
 	var event := InputEventKey.new()
 	event.physical_keycode = key
-	InputMap.action_add_event(action, event)
+	if not _has_event(action, event):
+		InputMap.action_add_event(action, event)
 
 static func _add_pad_button(action: StringName, button: int) -> void:
 	_ensure_action(action)
 	var event := InputEventJoypadButton.new()
 	event.button_index = button
-	InputMap.action_add_event(action, event)
+	if not _has_event(action, event):
+		InputMap.action_add_event(action, event)
 
 static func _add_pad_axis(action: StringName, axis: int, value: float) -> void:
 	_ensure_action(action)
 	var event := InputEventJoypadMotion.new()
 	event.axis = axis
 	event.axis_value = value
-	InputMap.action_add_event(action, event)
+	if not _has_event(action, event):
+		InputMap.action_add_event(action, event)
+
+static func _has_event(action: StringName, candidate: InputEvent) -> bool:
+	for existing in InputMap.action_get_events(action):
+		if existing.is_match(candidate):
+			return true
+	return false

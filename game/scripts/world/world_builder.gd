@@ -1,13 +1,14 @@
 extends Node3D
 class_name PeakWorldBuilder
 
-@export var block_count: int = 5
+@export_range(1, 5, 1) var block_count: int = 3
 @export var block_spacing: float = 34.0
 @export var seed_value: int = 2700
 
 var _rng := RandomNumberGenerator.new()
 var _ground_material: StandardMaterial3D
 var _road_material: StandardMaterial3D
+var _window_material: StandardMaterial3D
 var _building_materials: Array[StandardMaterial3D] = []
 
 func _ready() -> void:
@@ -20,6 +21,7 @@ func _ready() -> void:
 func _create_materials() -> void:
 	_ground_material = _material(Color("#66715f"), 0.95)
 	_road_material = _material(Color("#30343a"), 0.9)
+	_window_material = _material(Color("#526875"), 0.28)
 	_building_materials = [
 		_material(Color("#9a8877"), 0.88),
 		_material(Color("#697985"), 0.82),
@@ -68,7 +70,7 @@ func _create_ground() -> void:
 func _create_city_blocks() -> void:
 	for x in range(-block_count, block_count + 1):
 		for z in range(-block_count, block_count + 1):
-			if absf(float(x)) < 1.0 or absf(float(z)) < 1.0:
+			if x == 0 or z == 0:
 				continue
 			var center := Vector3(float(x) * block_spacing, 0.0, float(z) * block_spacing)
 			var width := _rng.randf_range(8.0, 13.0)
@@ -100,18 +102,24 @@ func _add_building(center: Vector3, size: Vector3, material: StandardMaterial3D)
 	_add_windows(building, size)
 
 func _add_windows(parent: Node3D, size: Vector3) -> void:
-	var window_material := _material(Color("#526875"), 0.28)
 	var floors := maxi(1, int(size.y / 3.2))
+	var transforms: Array[Transform3D] = []
 	for floor_index in range(floors):
 		var y := 1.6 + float(floor_index) * 3.0
 		for side in [-1.0, 1.0]:
-			var window := MeshInstance3D.new()
-			var mesh := BoxMesh.new()
-			mesh.size = Vector3(0.08, 1.05, 1.35)
-			window.mesh = mesh
-			window.position = Vector3(side * (size.x * 0.5 + 0.045), y, 0.0)
-			window.material_override = window_material
-			parent.add_child(window)
+			transforms.append(Transform3D(Basis(), Vector3(side * (size.x * 0.5 + 0.045), y, 0.0)))
+	var window_mesh := BoxMesh.new()
+	window_mesh.size = Vector3(0.08, 1.05, 1.35)
+	window_mesh.material = _window_material
+	var multi_mesh := MultiMesh.new()
+	multi_mesh.transform_format = MultiMesh.TRANSFORM_3D
+	multi_mesh.mesh = window_mesh
+	multi_mesh.instance_count = transforms.size()
+	for index in range(transforms.size()):
+		multi_mesh.set_instance_transform(index, transforms[index])
+	var windows := MultiMeshInstance3D.new()
+	windows.multimesh = multi_mesh
+	parent.add_child(windows)
 
 func _add_box(node_name: String, size: Vector3, at: Vector3, material: Material, collision_enabled: bool) -> void:
 	var mesh_instance := MeshInstance3D.new()

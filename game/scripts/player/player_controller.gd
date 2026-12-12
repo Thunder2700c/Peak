@@ -3,6 +3,9 @@ class_name PeakPlayerController
 
 signal health_changed(current: float, maximum: float)
 signal flashlight_changed(is_on: bool)
+signal inventory_changed(items: Dictionary)
+signal ammo_changed(ammo: int)
+signal died
 
 @export_category("Movement")
 @export var walk_speed: float = 4.8
@@ -18,12 +21,17 @@ signal flashlight_changed(is_on: bool)
 @export var max_pitch_degrees: float = 85.0
 @export_category("Survival")
 @export var max_health: float = 100.0
+@export var medkit_heal: float = 40.0
+@export var fire_interval: float = 0.32
+@export var weapon_damage: float = 25.0
 
 var health: float = 100.0
 var flashlight_on: bool = false
+var inventory := PeakInventory.new()
 var _move_touch_index: int = -1
 var _look_touch_index: int = -1
 var _move_touch_origin: Vector2 = Vector2.ZERO
+var _fire_cooldown: float = 0.0
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
@@ -35,6 +43,10 @@ func _ready() -> void:
 	floor_snap_length = 0.35
 	floor_max_angle = deg_to_rad(48.0)
 	add_to_group("player")
+	inventory.add_item(&"ammo", 12)
+	inventory.add_item(&"medkit", 1)
+	inventory_changed.emit(inventory.get_snapshot())
+	ammo_changed.emit(inventory.get_count(&"ammo"))
 	if not OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -56,13 +68,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		interact()
 	elif event.is_action_pressed("fire"):
 		fire()
-
-func _apply_look(delta: Vector2, sensitivity: float) -> void:
-	rotate_y(-delta.x * sensitivity)
-	var pitch := head.rotation.x - delta.y * sensitivity
-	head.rotation.x = clampf(pitch, deg_to_rad(-max_pitch_degrees), deg_to_rad(max_pitch_degrees))
+	elif event.is_action_pressed("use_medkit"):
+		use_medkit()
 
 func _process(delta: float) -> void:
+	_fire_cooldown = maxf(_fire_cooldown - delta, 0.0)
 	var pads := Input.get_connected_joypads()
 	if not pads.is_empty():
 		var device_id: int = pads[0]
@@ -75,7 +85,6 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= gravity * delta
 	elif Input.is_action_just_pressed("jump"):
 		velocity.y = jump_velocity
-
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var wish_direction := global_basis * Vector3(input_vector.x, 0.0, input_vector.y)
 	wish_direction.y = 0.0
@@ -87,6 +96,11 @@ func _physics_process(delta: float) -> void:
 	velocity.z = move_toward(velocity.z, target.z, acceleration * delta)
 	move_and_slide()
 
+func _apply_look(delta: Vector2, sensitivity: float) -> void:
+	rotate_y(-delta.x * sensitivity)
+	var pitch := head.rotation.x - delta.y * sensitivity
+	head.rotation.x = clampf(pitch, deg_to_rad(-max_pitch_degrees), deg_to_rad(max_pitch_degrees))
+
 func toggle_flashlight() -> void:
 	flashlight_on = not flashlight_on
 	flashlight.visible = flashlight_on
@@ -95,22 +109,80 @@ func toggle_flashlight() -> void:
 func interact() -> void:
 	if not interaction_ray.is_colliding():
 		return
-	var target := interaction_ray.get_collider() as Node
+	var target: Object = interaction_ray.get_collider()
 	if target != null and target.has_method("interact"):
-		target.call("interact")
+		target.call("interact", self)
 
 func fire() -> void:
+	if _fire_cooldown > 0.0 or health <= 0.0:
+		return
+	if not inventory.remove_item(&"ammo", 1):
+		_inventory_updated()
+		return
+	_fire_cooldown = fire_interval
+	_inventory_updated()
 	if not interaction_ray.is_colliding():
 		return
-	var target := interaction_ray.get_collider() as Node
+	var target: Object = interaction_ray.get_collider()
 	if target != null and target.has_method("take_damage"):
-		target.call("take_damage", 25.0)
+		target.call("take_damage", weapon_damage)
+
+func use_medkit() -> bool:
+	if health >= max_health or not inventory.remove_item(&"medkit", 1):
+		return false
+	heal(medkit_heal)
+	_inventory_updated()
+	return true
+
+func add_item(item_id: StringName, amount: int) -> int:
+	var remaining := inventory.add_item(item_id, amount)
+	_inventory_updated()
+	return remaining
 
 func apply_damage(amount: float) -> void:
+	if health <= 0.0:
+		return
 	health = clampf(health - maxf(amount, 0.0), 0.0, max_health)
 	health_changed.emit(health, max_health)
 	if health <= 0.0:
 		set_physics_process(false)
+		set_process_unhandled_input(false)
+		died.emit()
+
+func heal(amount: float) -> void:
+	health = clampf(health + maxf(amount, 0.0), 0.0, max_health)
+	health_changed.emit(health, max_health)
+
+func jump_from_touch() -> void:
+	if is_on_floor() and health > 0.0:
+		velocity.y = jump_velocity
+
+func _inventory_updated() -> void:
+	inventory_changed.emit(inventory.get_snapshot())
+	ammo_changed.emit(inventory.get_count(&"ammo"))
+
+func get_save_data() -> Dictionary:
+	return {
+		"position": [global_position.x, global_position.y, global_position.z],
+		"health": health,
+		"flashlight_on": flashlight_on,
+		"inventory": inventory.get_snapshot()
+	}
+
+func load_save_data(data: Dictionary) -> void:
+	var saved_position: Variant = data.get("position", [])
+	if saved_position is Array and saved_position.size() == 3:
+		global_position = Vector3(float(saved_position[0]), float(saved_position[1]), float(saved_position[2]))
+	health = clampf(float(data.get("health", max_health)), 0.0, max_health)
+	flashlight_on = bool(data.get("flashlight_on", false))
+	flashlight.visible = flashlight_on
+	var saved_inventory: Variant = data.get("inventory", {})
+	if saved_inventory is Dictionary:
+		inventory.restore(saved_inventory)
+	health_changed.emit(health, max_health)
+	_inventory_updated()
+	set_physics_process(health > 0.0)
+	set_process_unhandled_input(health > 0.0)
 
 func _handle_touch(event: InputEventScreenTouch) -> void:
 	if event.pressed:

@@ -3,6 +3,8 @@ class_name PeakHUD
 
 var _status_label: Label
 var _health_label: Label
+var _ammo_label: Label
+var _inventory_label: Label
 var _help_label: Label
 
 func _ready() -> void:
@@ -11,7 +13,7 @@ func _ready() -> void:
 	add_child(root)
 	_status_label = Label.new()
 	_status_label.position = Vector2(28.0, 22.0)
-	_status_label.text = "PEAK  //  FIELD TEST"
+	_status_label.text = "PEAK  //  SURVIVAL TEST"
 	_status_label.add_theme_font_size_override("font_size", 24)
 	root.add_child(_status_label)
 	_health_label = Label.new()
@@ -19,25 +21,57 @@ func _ready() -> void:
 	_health_label.text = "HEALTH  100"
 	_health_label.add_theme_font_size_override("font_size", 18)
 	root.add_child(_health_label)
+	_ammo_label = Label.new()
+	_ammo_label.position = Vector2(28.0, 86.0)
+	_ammo_label.text = "AMMO  012"
+	_ammo_label.add_theme_font_size_override("font_size", 18)
+	root.add_child(_ammo_label)
+	_inventory_label = Label.new()
+	_inventory_label.position = Vector2(28.0, 114.0)
+	_inventory_label.text = "PACK  EMPTY"
+	_inventory_label.add_theme_font_size_override("font_size", 15)
+	root.add_child(_inventory_label)
 	_help_label = Label.new()
 	_help_label.anchor_left = 0.0
 	_help_label.anchor_top = 1.0
 	_help_label.anchor_bottom = 1.0
-	_help_label.position = Vector2(28.0, -52.0)
-	_help_label.text = "WASD / LEFT STICK  MOVE     MOUSE / RIGHT STICK  LOOK     E  INTERACT     F  FIRE     L  LIGHT"
+	_help_label.position = Vector2(28.0, -48.0)
+	_help_label.text = "WASD / LEFT STICK MOVE   MOUSE / RIGHT STICK LOOK   E USE   F FIRE   H MEDKIT   F5 SAVE"
 	_help_label.add_theme_font_size_override("font_size", 13)
 	root.add_child(_help_label)
 
 func bind_player(player: PeakPlayerController) -> void:
 	player.health_changed.connect(_on_health_changed)
+	player.ammo_changed.connect(_on_ammo_changed)
+	player.inventory_changed.connect(_on_inventory_changed)
 	_on_health_changed(player.health, player.max_health)
-	_add_action_button("LIGHT", Vector2(-104.0, -190.0), player.toggle_flashlight)
-	_add_action_button("USE", Vector2(-104.0, -126.0), player.interact)
-	_add_action_button("FIRE", Vector2(-104.0, -62.0), player.fire)
+	_on_ammo_changed(player.inventory.get_count(&"ammo"))
+	_on_inventory_changed(player.inventory.get_snapshot())
+	_add_action_button("JUMP", Vector2(-104.0, -318.0), player.jump_from_touch)
+	_add_action_button("MED", Vector2(-104.0, -252.0), player.use_medkit)
+	_add_action_button("LIGHT", Vector2(-104.0, -186.0), player.toggle_flashlight)
+	_add_action_button("USE", Vector2(-104.0, -120.0), player.interact)
+	_add_action_button("FIRE", Vector2(-104.0, -54.0), player.fire)
+
+func show_status(message: String) -> void:
+	if is_instance_valid(_status_label):
+		_status_label.text = "PEAK  //  " + message
 
 func _on_health_changed(current: float, _maximum: float) -> void:
 	if is_instance_valid(_health_label):
 		_health_label.text = "HEALTH  %03d" % int(ceil(current))
+
+func _on_ammo_changed(ammo: int) -> void:
+	if is_instance_valid(_ammo_label):
+		_ammo_label.text = "AMMO  %03d" % ammo
+
+func _on_inventory_changed(items: Dictionary) -> void:
+	if not is_instance_valid(_inventory_label):
+		return
+	var parts: PackedStringArray = []
+	for item_id in items:
+		parts.append("%s x%d" % [str(item_id).to_upper(), int(items[item_id])])
+	_inventory_label.text = "PACK  " + ("  /  ".join(parts) if not parts.is_empty() else "EMPTY")
 
 func _add_action_button(caption: String, offset: Vector2, callback: Callable) -> void:
 	var button := Button.new()

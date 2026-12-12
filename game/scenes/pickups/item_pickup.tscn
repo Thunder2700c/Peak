@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/scripts/world/item_pickup.gd" id="1_pickup"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_pickup"]
+radius = 0.65
+
+[sub_resource type="SphereMesh" id="SphereMesh_pickup"]
+radius = 0.24
+height = 0.48
+
+[sub_resource type="StandardMaterial3D" id="Material_pickup"]
+albedo_color = Color(0.82, 0.72, 0.32, 1)
+metallic = 0.12
+roughness = 0.38
+emission_enabled = true
+emission = Color(0.28, 0.2, 0.05, 1)
+
+[node name="ItemPickup" type="Area3D"]
+script = ExtResource("1_pickup")
+item_id = &"scrap"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("SphereShape3D_pickup")
+
+[node name="Visual" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.35, 0)
+mesh = SubResource("SphereMesh_pickup")
+material_override = SubResource("Material_pickup")
