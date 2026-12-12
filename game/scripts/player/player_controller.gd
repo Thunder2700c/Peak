@@ -113,6 +113,11 @@ func toggle_flashlight() -> void:
 func interact() -> void:
 	if health <= 0.0:
 		return
+	if interaction_ray.is_colliding():
+		var target: Object = interaction_ray.get_collider()
+		if target != null and target.has_method("interact"):
+			target.call("interact", self)
+			return
 	var nearest_vehicle: PeakDriveableCar
 	var nearest_distance: float = 4.5
 	for candidate in get_tree().get_nodes_in_group("vehicle_interactables"):
@@ -123,12 +128,6 @@ func interact() -> void:
 				nearest_vehicle = candidate
 	if nearest_vehicle != null:
 		nearest_vehicle.interact(self)
-		return
-	if not interaction_ray.is_colliding():
-		return
-	var target: Object = interaction_ray.get_collider()
-	if target != null and target.has_method("interact"):
-		target.call("interact", self)
 
 func enter_vehicle(vehicle: PeakDriveableCar) -> void:
 	if health <= 0.0 or _driving_vehicle != null:
