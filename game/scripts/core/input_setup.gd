@@ -30,19 +30,19 @@ static func _ensure_action(action: StringName) -> void:
 	if not InputMap.has_action(action):
 		InputMap.add_action(action, 0.2)
 
-static func _add_key(action: StringName, key: int) -> void:
+static func _add_key(action: StringName, key: Key) -> void:
 	_ensure_action(action)
 	var event := InputEventKey.new()
 	event.physical_keycode = key
 	InputMap.action_add_event(action, event)
 
-static func _add_pad_button(action: StringName, button: int) -> void:
+static func _add_pad_button(action: StringName, button: JoyButton) -> void:
 	_ensure_action(action)
 	var event := InputEventJoypadButton.new()
 	event.button_index = button
 	InputMap.action_add_event(action, event)
 
-static func _add_pad_axis(action: StringName, axis: int, value: float) -> void:
+static func _add_pad_axis(action: StringName, axis: JoyAxis, value: float) -> void:
 	_ensure_action(action)
 	var event := InputEventJoypadMotion.new()
 	event.axis = axis

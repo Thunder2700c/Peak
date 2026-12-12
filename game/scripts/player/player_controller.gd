@@ -20,6 +20,9 @@ signal flashlight_changed(is_on: bool)
 
 var health: float = 100.0
 var flashlight_on: bool = false
+var _move_touch_index: int = -1
+var _look_touch_index: int = -1
+var _move_touch_origin: Vector2 = Vector2.ZERO
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
@@ -37,8 +40,13 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_apply_look(event.relative, mouse_sensitivity)
+	elif event is InputEventScreenTouch:
+		_handle_touch(event)
 	elif event is InputEventScreenDrag:
-		_apply_look(event.relative, touch_sensitivity)
+		if event.index == _move_touch_index:
+			_update_touch_move(event.position)
+		elif event.index == _look_touch_index:
+			_apply_look(event.relative, touch_sensitivity)
 	elif event.is_action_pressed("pause"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed("flashlight"):
@@ -94,3 +102,37 @@ func apply_damage(amount: float) -> void:
 	health_changed.emit(health, max_health)
 	if health <= 0.0:
 		set_physics_process(false)
+
+func _handle_touch(event: InputEventScreenTouch) -> void:
+	if event.pressed:
+		if event.position.x < get_viewport().get_visible_rect().size.x * 0.46 and _move_touch_index == -1:
+			_move_touch_index = event.index
+			_move_touch_origin = event.position
+			_update_touch_move(event.position)
+		elif _look_touch_index == -1:
+			_look_touch_index = event.index
+	else:
+		if event.index == _move_touch_index:
+			_move_touch_index = -1
+			_release_touch_move()
+		elif event.index == _look_touch_index:
+			_look_touch_index = -1
+
+func _update_touch_move(position: Vector2) -> void:
+	var offset := (position - _move_touch_origin) / 78.0
+	var x := clampf(offset.x, -1.0, 1.0)
+	var y := clampf(offset.y, -1.0, 1.0)
+	_set_touch_action("move_left", maxf(-x, 0.0))
+	_set_touch_action("move_right", maxf(x, 0.0))
+	_set_touch_action("move_forward", maxf(-y, 0.0))
+	_set_touch_action("move_back", maxf(y, 0.0))
+
+func _set_touch_action(action: StringName, strength: float) -> void:
+	if strength > 0.12:
+		Input.action_press(action, strength)
+	else:
+		Input.action_release(action)
+
+func _release_touch_move() -> void:
+	for action in ["move_left", "move_right", "move_forward", "move_back"]:
+		Input.action_release(action)
