@@ -39,6 +39,7 @@ func _textured_material(albedo_path: String, normal_path: String, tint: Color) -
 		material.normal_enabled = true
 		material.normal_texture = normal
 	material.roughness = 0.9
+	material.uv1_scale = Vector3(28, 28, 1) if "ground_textures" in albedo_path else Vector3(3, 3, 1)
 	return material
 
 func _material(color: Color, roughness_value: float) -> StandardMaterial3D:
@@ -168,6 +169,14 @@ func _create_parked_cars() -> void:
 		car.position = Vector3(9.4 if index % 2 == 0 else -9.4, 0.0, -42.0 + float(index) * 27.0)
 		car.rotation.y = PI if index % 2 == 0 else 0.0
 		add_child(car)
+		var car_body := StaticBody3D.new()
+		var car_collision := CollisionShape3D.new()
+		var car_shape := BoxShape3D.new()
+		car_shape.size = Vector3(2.0, 1.15, 4.0)
+		car_collision.shape = car_shape
+		car_collision.position.y = 0.72
+		car_body.add_child(car_collision)
+		car.add_child(car_body)
 		_add_car_box(car, Vector3(2.0, 0.62, 4.0), Vector3(0, 0.68, 0), body_materials[index % body_materials.size()])
 		_add_car_box(car, Vector3(1.58, 0.72, 1.9), Vector3(0, 1.28, -0.15), glass)
 		for side in [-1.0, 1.0]:
