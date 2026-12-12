@@ -85,6 +85,7 @@ func _material(color: Color, roughness_value: float, metallic_value: float = 0.0
 	if emissive:
 		material.emission_enabled = true
 		material.emission = color
+		material.emission_energy_multiplier = 2.2
 	return material
 
 func _create_environment() -> void:
