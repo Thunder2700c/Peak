@@ -35,6 +35,13 @@ func get_count(item_id: StringName) -> int:
 func get_used_slots() -> int:
 	return _stacks.size()
 
+func get_item_ids() -> Array[StringName]:
+	var result: Array[StringName] = []
+	for item_id in _stacks:
+		result.append(StringName(str(item_id)))
+	result.sort()
+	return result
+
 func get_snapshot() -> Dictionary:
 	var snapshot: Dictionary = {}
 	for item_id in _stacks:
