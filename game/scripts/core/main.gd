@@ -4,44 +4,57 @@ extends Node3D
 @onready var hud: PeakHUD = $HUD
 @onready var save_system: PeakSaveSystem = $SaveSystem
 
-var _collected_pickups: Array[String] = []
-
 func _ready() -> void:
 	PeakInputSetup.install_defaults()
 	hud.bind_player(player)
-	for pickup in get_tree().get_nodes_in_group("interactables"):
-		if pickup is PeakItemPickup:
-			pickup.collected.connect(_on_pickup_collected)
 	if save_system.has_save():
 		var result := save_system.load_session(player)
 		if result.get("loaded", false):
-			_restore_collected_pickups(result.get("collected_pickups", []))
+			_restore_world_state(result.get("world", {}))
 			hud.show_status("SAVE RESTORED")
 		else:
 			hud.show_status("SAVE UNAVAILABLE")
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("save_game"):
-		hud.show_status("SAVED" if save_system.save_session(player, _collected_pickups) else "SAVE FAILED")
+		var saved := save_system.save_session(player, _get_pickup_states(), _get_enemy_states())
+		hud.show_status("SAVED" if saved else "SAVE FAILED")
 	elif event.is_action_pressed("load_game"):
 		var result := save_system.load_session(player)
 		if result.get("loaded", false):
-			_restore_collected_pickups(result.get("collected_pickups", []))
+			_restore_world_state(result.get("world", {}))
 			hud.show_status("SAVE RESTORED")
 		else:
 			hud.show_status("NO VALID SAVE")
 
-func _on_pickup_collected(save_id: StringName) -> void:
-	var value := str(save_id)
-	if not _collected_pickups.has(value):
-		_collected_pickups.append(value)
-
-func _restore_collected_pickups(saved_ids: Variant) -> void:
-	if not saved_ids is Array:
-		return
-	_collected_pickups.clear()
-	for saved_id in saved_ids:
-		_collected_pickups.append(str(saved_id))
+func _get_pickup_states() -> Dictionary:
+	var states: Dictionary = {}
 	for pickup in get_tree().get_nodes_in_group("interactables"):
-		if pickup is PeakItemPickup and _collected_pickups.has(str(pickup.save_id)):
-			pickup.queue_free()
+		if pickup is PeakItemPickup and not pickup.save_id.is_empty():
+			states[str(pickup.save_id)] = pickup.get_save_data()
+	return states
+
+func _get_enemy_states() -> Dictionary:
+	var states: Dictionary = {}
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy is PeakEnemyController and not enemy.save_id.is_empty():
+			states[str(enemy.save_id)] = enemy.get_save_data()
+	return states
+
+func _restore_world_state(world_data: Variant) -> void:
+	if not world_data is Dictionary:
+		return
+	var pickup_states: Variant = world_data.get("pickups", {})
+	if pickup_states is Dictionary:
+		for pickup in get_tree().get_nodes_in_group("interactables"):
+			if pickup is PeakItemPickup:
+				var pickup_data: Variant = pickup_states.get(str(pickup.save_id), null)
+				if pickup_data is Dictionary:
+					pickup.load_save_data(pickup_data)
+	var enemy_states: Variant = world_data.get("enemies", {})
+	if enemy_states is Dictionary:
+		for enemy in get_tree().get_nodes_in_group("enemies"):
+			if enemy is PeakEnemyController:
+				var enemy_data: Variant = enemy_states.get(str(enemy.save_id), null)
+				if enemy_data is Dictionary:
+					enemy.load_save_data(enemy_data)

@@ -9,12 +9,12 @@ const BACKUP_PATH: String = "user://peak_save.bak"
 func has_save() -> bool:
 	return FileAccess.file_exists(SAVE_PATH) or FileAccess.file_exists(BACKUP_PATH)
 
-func save_session(player: PeakPlayerController, collected_pickups: Array[String]) -> bool:
+func save_session(player: PeakPlayerController, pickup_states: Dictionary, enemy_states: Dictionary) -> bool:
 	var payload := {
 		"version": SAVE_VERSION,
 		"saved_at": Time.get_unix_time_from_system(),
 		"player": player.get_save_data(),
-		"world": {"collected_pickups": collected_pickups.duplicate()}
+		"world": {"pickups": pickup_states, "enemies": enemy_states}
 	}
 	var file := FileAccess.open(TEMP_PATH, FileAccess.WRITE)
 	if file == null:
@@ -23,7 +23,6 @@ func save_session(player: PeakPlayerController, collected_pickups: Array[String]
 	file.store_string(JSON.stringify(payload))
 	file.flush()
 	file.close()
-
 	var save_absolute := ProjectSettings.globalize_path(SAVE_PATH)
 	var temp_absolute := ProjectSettings.globalize_path(TEMP_PATH)
 	var backup_absolute := ProjectSettings.globalize_path(BACKUP_PATH)
@@ -37,7 +36,6 @@ func save_session(player: PeakPlayerController, collected_pickups: Array[String]
 		if backup_error != OK:
 			push_error("PEAK save: could not rotate backup. Error %s" % backup_error)
 			return false
-
 	var rename_error := DirAccess.rename_absolute(temp_absolute, save_absolute)
 	if rename_error != OK:
 		if not FileAccess.file_exists(SAVE_PATH) and FileAccess.file_exists(BACKUP_PATH):
@@ -51,13 +49,12 @@ func load_session(player: PeakPlayerController) -> Dictionary:
 	if not _is_compatible_payload(payload):
 		payload = _read_payload(BACKUP_PATH)
 	if not _is_compatible_payload(payload):
-		return {"loaded": false, "collected_pickups": []}
+		return {"loaded": false, "world": {}}
 	player.load_save_data(payload["player"])
-	var world_data: Dictionary = payload.get("world", {})
-	var collected: Variant = world_data.get("collected_pickups", [])
-	if not collected is Array:
-		collected = []
-	return {"loaded": true, "collected_pickups": collected}
+	var world_data: Variant = payload.get("world", {})
+	if not world_data is Dictionary:
+		world_data = {}
+	return {"loaded": true, "world": world_data}
 
 func _is_compatible_payload(payload: Variant) -> bool:
 	if not payload is Dictionary:

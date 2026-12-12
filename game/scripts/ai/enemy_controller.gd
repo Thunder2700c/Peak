@@ -3,6 +3,7 @@ class_name PeakEnemyController
 
 enum State { IDLE, CHASE, ATTACK, DEAD }
 
+@export var save_id: StringName = &"enemy_patrol_01"
 @export var max_health: float = 70.0
 @export var detection_radius: float = 20.0
 @export var attack_range: float = 1.65
@@ -66,13 +67,34 @@ func take_damage(amount: float) -> void:
 		return
 	health = maxf(health - maxf(amount, 0.0), 0.0)
 	if health <= 0.0:
-		_die()
+		_defeat(true)
 
-func _die() -> void:
+func _defeat(reward: bool) -> void:
 	state = State.DEAD
 	collision_layer = 0
 	collision_mask = 0
+	visible = false
 	set_physics_process(false)
-	if _target != null:
+	if reward and _target != null:
 		_target.add_item(&"scrap", 2)
-	queue_free()
+
+func get_save_data() -> Dictionary:
+	return {
+		"health": health,
+		"position": [global_position.x, global_position.y, global_position.z],
+		"defeated": state == State.DEAD
+	}
+
+func load_save_data(data: Dictionary) -> void:
+	var saved_position: Variant = data.get("position", [])
+	if saved_position is Array and saved_position.size() == 3:
+		global_position = Vector3(float(saved_position[0]), float(saved_position[1]), float(saved_position[2]))
+	health = clampf(float(data.get("health", max_health)), 0.0, max_health)
+	if bool(data.get("defeated", false)) or health <= 0.0:
+		_defeat(false)
+	else:
+		state = State.IDLE
+		visible = true
+		collision_layer = 1
+		collision_mask = 1
+		set_physics_process(true)
