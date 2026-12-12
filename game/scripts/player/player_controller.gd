@@ -102,12 +102,14 @@ func _apply_look(delta: Vector2, sensitivity: float) -> void:
 	head.rotation.x = clampf(pitch, deg_to_rad(-max_pitch_degrees), deg_to_rad(max_pitch_degrees))
 
 func toggle_flashlight() -> void:
+	if health <= 0.0:
+		return
 	flashlight_on = not flashlight_on
 	flashlight.visible = flashlight_on
 	flashlight_changed.emit(flashlight_on)
 
 func interact() -> void:
-	if not interaction_ray.is_colliding():
+	if health <= 0.0 or not interaction_ray.is_colliding():
 		return
 	var target: Object = interaction_ray.get_collider()
 	if target != null and target.has_method("interact"):
@@ -128,7 +130,7 @@ func fire() -> void:
 		target.call("take_damage", weapon_damage)
 
 func use_medkit() -> bool:
-	if health >= max_health or not inventory.remove_item(&"medkit", 1):
+	if health <= 0.0 or health >= max_health or not inventory.remove_item(&"medkit", 1):
 		return false
 	heal(medkit_heal)
 	_inventory_updated()

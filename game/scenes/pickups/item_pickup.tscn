@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://game/scripts/world/item_pickup.gd" id="1_pickup"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_pickup"]
-radius = 0.65
+radius = 0.85
 
 [sub_resource type="SphereMesh" id="SphereMesh_pickup"]
 radius = 0.24
@@ -21,9 +21,10 @@ script = ExtResource("1_pickup")
 item_id = &"scrap"
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.5, 0)
 shape = SubResource("SphereShape3D_pickup")
 
 [node name="Visual" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.35, 0)
+position = Vector3(0, 0.85, 0)
 mesh = SubResource("SphereMesh_pickup")
 material_override = SubResource("Material_pickup")
