@@ -6,6 +6,7 @@ var _health_label: Label
 var _ammo_label: Label
 var _inventory_label: Label
 var _help_label: Label
+var _retry_button: Button
 
 func _ready() -> void:
 	var root := Control.new()
@@ -50,6 +51,7 @@ func bind_player(player: PeakPlayerController) -> void:
 	player.health_changed.connect(_on_health_changed)
 	player.ammo_changed.connect(_on_ammo_changed)
 	player.inventory_changed.connect(_on_inventory_changed)
+	player.died.connect(_on_player_died)
 	_on_health_changed(player.health, player.max_health)
 	_on_ammo_changed(player.inventory.get_count(&"ammo"))
 	_on_inventory_changed(player.inventory.get_snapshot())
@@ -58,6 +60,20 @@ func bind_player(player: PeakPlayerController) -> void:
 	_add_action_button("LIGHT", Vector2(-104.0, -186.0), player.toggle_flashlight)
 	_add_action_button("USE", Vector2(-104.0, -120.0), player.interact)
 	_add_action_button("FIRE", Vector2(-104.0, -54.0), player.fire)
+	_retry_button = Button.new()
+	_retry_button.text = "RETRY"
+	_retry_button.custom_minimum_size = Vector2(76.0, 54.0)
+	_retry_button.anchor_left = 1.0
+	_retry_button.anchor_right = 1.0
+	_retry_button.anchor_top = 1.0
+	_retry_button.anchor_bottom = 1.0
+	_retry_button.offset_left = -190.0
+	_retry_button.offset_right = -114.0
+	_retry_button.offset_top = -54.0
+	_retry_button.offset_bottom = 0.0
+	_retry_button.visible = false
+	_retry_button.pressed.connect(_restart_game)
+	add_child(_retry_button)
 
 func show_status(message: String) -> void:
 	if is_instance_valid(_status_label):
@@ -94,3 +110,11 @@ func _add_action_button(caption: String, offset: Vector2, callback: Callable) ->
 	button.add_theme_font_size_override("font_size", 14)
 	button.pressed.connect(callback)
 	add_child(button)
+
+func _on_player_died() -> void:
+	show_status("YOU ARE DOWN - RETRY OR LOAD SAVE")
+	if is_instance_valid(_retry_button):
+		_retry_button.visible = true
+
+func _restart_game() -> void:
+	get_tree().reload_current_scene()

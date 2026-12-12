@@ -24,7 +24,7 @@ Mobile-first first-person survival/exploration, rebuilt in the existing Godot 4.
 ## Controls
 - Keyboard: WASD / arrows move, mouse look, Space jump, Shift sprint, E interact, F fire, L flashlight, H medkit, F5 save, F9 load.
 - Controller: left stick move, right stick look, A jump, X interact, right shoulder fire, Y flashlight, B medkit.
-- Touch: left-side drag movement, right-side drag look, on-screen Jump / Med / Light / Use / Fire buttons.
+- Touch: left-side drag movement, right-side drag look, on-screen Jump / Med / Light / Use / Fire buttons, plus Retry after defeat.
 
 ## Mobile constraints
 The blockout now uses fewer buildings and MultiMesh windows to reduce scene-node and draw overhead. Keep costly dynamic shadows and screen-space effects limited. Profile on the target phone before raising world density.

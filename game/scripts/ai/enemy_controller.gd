@@ -94,6 +94,7 @@ func load_save_data(data: Dictionary) -> void:
 		_defeat(false)
 	else:
 		state = State.IDLE
+		velocity = Vector3.ZERO
 		visible = true
 		collision_layer = 1
 		collision_mask = 1

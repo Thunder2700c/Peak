@@ -1,7 +1,7 @@
 extends Node
 class_name PeakSaveSystem
 
-const SAVE_VERSION: int = 2
+const SAVE_VERSION: int = 3
 const SAVE_PATH: String = "user://peak_save.json"
 const TEMP_PATH: String = "user://peak_save.tmp"
 const BACKUP_PATH: String = "user://peak_save.bak"

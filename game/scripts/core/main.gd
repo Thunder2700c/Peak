@@ -19,6 +19,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("save_game"):
 		var saved := save_system.save_session(player, _get_pickup_states(), _get_enemy_states())
 		hud.show_status("SAVED" if saved else "SAVE FAILED")
+	elif event.is_action_pressed("restart"):
+		get_tree().reload_current_scene()
 	elif event.is_action_pressed("load_game"):
 		var result := save_system.load_session(player)
 		if result.get("loaded", false):

@@ -18,6 +18,7 @@ static func install_defaults() -> void:
 	_add_key("use_medkit", KEY_H)
 	_add_key("save_game", KEY_F5)
 	_add_key("load_game", KEY_F9)
+	_add_key("restart", KEY_R)
 	_add_key("pause", KEY_ESCAPE)
 	_add_pad_button("jump", JOY_BUTTON_A)
 	_add_pad_button("interact", JOY_BUTTON_X)
