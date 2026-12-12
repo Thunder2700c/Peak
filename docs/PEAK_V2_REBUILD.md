@@ -30,6 +30,7 @@ Mobile-first first-person survival/exploration, rebuilt in the existing Godot 4.
 The blockout now uses fewer buildings and MultiMesh windows to reduce scene-node and draw overhead. Keep costly dynamic shadows and screen-space effects limited. Profile on the target phone before raising world density.
 
 ## Verification
-Run the inventory smoke test from the project root with Godot 4.7:
+Run the inventory and vehicle scene smoke tests from the project root with Godot 4.7:
+`godot --headless --path . --script res://game/tests/vehicle_smoke.gd`
 `godot --headless --path . --script res://game/tests/inventory_smoke.gd`.
 The current editing environment has no Godot runtime, so this commit is not yet imported, parsed, launched or playtested. Android controls, frame time and thermal behavior still require a real-device test.
