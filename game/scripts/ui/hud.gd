@@ -12,6 +12,11 @@ var _selected_label: Label
 var _player: PeakPlayerController
 var _selected_slot: int = 0
 var _slot_size: float = 76.0
+var _touch_panel: PanelContainer
+var _vehicle_steer_panel: PanelContainer
+var _vehicle_drive_panel: PanelContainer
+var _speed_label: Label
+var _active_vehicle: PeakDriveableCar
 
 func _ready() -> void:
 	_build_hud()
@@ -46,6 +51,121 @@ func _build_hud() -> void:
 
 	_build_touch_cluster()
 	_build_inventory_panel()
+	_build_vehicle_controls()
+
+
+func _build_vehicle_controls() -> void:
+	_vehicle_steer_panel = _make_vehicle_panel(true)
+	var steer_row := HBoxContainer.new()
+	steer_row.add_theme_constant_override("separation", 8)
+	_vehicle_steer_panel.add_child(steer_row)
+	_add_vehicle_hold_button(steer_row, "LEFT", &"steer_left", Vector2(72, 66))
+	_add_vehicle_hold_button(steer_row, "RIGHT", &"steer_right", Vector2(72, 66))
+
+	_vehicle_drive_panel = _make_vehicle_panel(false)
+	var drive_row := HBoxContainer.new()
+	drive_row.add_theme_constant_override("separation", 7)
+	_vehicle_drive_panel.add_child(drive_row)
+	_add_vehicle_hold_button(drive_row, "GAS", &"accelerate", Vector2(68, 66))
+	_add_vehicle_hold_button(drive_row, "BRAKE", &"reverse", Vector2(68, 66))
+	var exit_button := Button.new()
+	exit_button.text = "EXIT"
+	exit_button.custom_minimum_size = Vector2(68, 66)
+	exit_button.add_theme_font_size_override("font_size", 13)
+	exit_button.pressed.connect(_exit_active_vehicle)
+	drive_row.add_child(exit_button)
+
+	_speed_label = _label("000 KM/H", 22)
+	_speed_label.anchor_left = 0.5
+	_speed_label.anchor_right = 0.5
+	_speed_label.anchor_top = 0.0
+	_speed_label.anchor_bottom = 0.0
+	_speed_label.position = Vector2(-62, 24)
+	_speed_label.visible = false
+	add_child(_speed_label)
+	_vehicle_steer_panel.visible = false
+	_vehicle_drive_panel.visible = false
+
+func _make_vehicle_panel(left_side: bool) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.anchor_top = 1.0
+	panel.anchor_bottom = 1.0
+	if left_side:
+		panel.anchor_left = 0.0
+		panel.anchor_right = 0.0
+		panel.offset_left = 12
+		panel.offset_right = 174
+	else:
+		panel.anchor_left = 1.0
+		panel.anchor_right = 1.0
+		panel.offset_left = -225
+		panel.offset_right = -12
+	panel.offset_top = -88
+	panel.offset_bottom = -12
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.035, 0.055, 0.07, 0.64)
+	style.border_color = Color(0.35, 0.68, 0.73, 0.76)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(16)
+	style.content_margin_left = 6
+	style.content_margin_right = 6
+	style.content_margin_top = 5
+	style.content_margin_bottom = 5
+	panel.add_theme_stylebox_override("panel", style)
+	add_child(panel)
+	return panel
+
+func _add_vehicle_hold_button(parent: HBoxContainer, caption: String, action: StringName, button_size: Vector2) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = button_size
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", 14)
+	button.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.12, 0.2, 0.25, 0.9)
+	style.border_color = Color(0.42, 0.68, 0.75, 0.8)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(12)
+	button.add_theme_stylebox_override("normal", style)
+	var pressed_style := style.duplicate() as StyleBoxFlat
+	pressed_style.bg_color = Color(0.22, 0.42, 0.48, 0.98)
+	button.add_theme_stylebox_override("pressed", pressed_style)
+	button.button_down.connect(func(): _set_vehicle_action(action, true))
+	button.button_up.connect(func(): _set_vehicle_action(action, false))
+	parent.add_child(button)
+
+func _set_vehicle_action(action: StringName, pressed: bool) -> void:
+	if _active_vehicle != null:
+		_active_vehicle.set_touch_drive(action, pressed)
+
+func _exit_active_vehicle() -> void:
+	if _active_vehicle != null:
+		_active_vehicle.exit_vehicle()
+
+func show_vehicle_controls(vehicle: PeakDriveableCar) -> void:
+	_active_vehicle = vehicle
+	_touch_panel.visible = false
+	_inventory_panel.visible = false
+	_vehicle_steer_panel.visible = true
+	_vehicle_drive_panel.visible = true
+	_speed_label.visible = true
+	if not vehicle.speed_changed.is_connected(_on_vehicle_speed):
+		vehicle.speed_changed.connect(_on_vehicle_speed)
+	_on_vehicle_speed(0)
+	show_status("DRIVING  //  E TO EXIT")
+
+func hide_vehicle_controls() -> void:
+	_active_vehicle = null
+	_touch_panel.visible = true
+	_vehicle_steer_panel.visible = false
+	_vehicle_drive_panel.visible = false
+	_speed_label.visible = false
+	show_status("ON FOOT")
+
+func _on_vehicle_speed(speed_kmh: int) -> void:
+	if is_instance_valid(_speed_label):
+		_speed_label.text = "%03d KM/H" % speed_kmh
 
 func _label(value: String, font_size: int) -> Label:
 	var label := Label.new()
@@ -69,6 +189,7 @@ func _build_touch_cluster() -> void:
 	panel.offset_top = -158
 	panel.offset_bottom = -12
 	panel.mouse_filter = Control.MOUSE_FILTER_PASS
+	_touch_panel = panel
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.035, 0.055, 0.07, 0.48)
 	style.set_corner_radius_all(18)
