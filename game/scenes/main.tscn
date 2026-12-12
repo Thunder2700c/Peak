@@ -29,14 +29,17 @@ position = Vector3(0, 0.05, -9)
 [node name="ScrapPickup" parent="." instance=ExtResource("6_pickup")]
 position = Vector3(2, 0.05, 5)
 item_id = &"scrap"
+save_id = &"scrap_crate"
 amount = 3
 
 [node name="AmmoPickup" parent="." instance=ExtResource("6_pickup")]
 position = Vector3(-2, 0.05, 3)
 item_id = &"ammo"
+save_id = &"ammo_cache"
 amount = 12
 
 [node name="MedkitPickup" parent="." instance=ExtResource("6_pickup")]
 position = Vector3(2, 0.05, -2)
 item_id = &"medkit"
+save_id = &"medkit_case"
 amount = 1
