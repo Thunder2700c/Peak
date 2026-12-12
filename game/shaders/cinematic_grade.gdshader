@@ -25,7 +25,7 @@ void fragment() {
 	color += vec3(0.004, 0.007, 0.012) * (1.0 - luminance);
 	color += vec3(0.010, 0.004, 0.001) * smoothstep(0.38, 0.92, luminance);
 
-	float vignette = smoothstep(0.88, 0.22, length(centered_uv * vec2(1.0, 1.12)));
+	float vignette = 1.0 - smoothstep(0.22, 0.88, length(centered_uv * vec2(1.0, 1.12)));
 	color *= 1.0 - (1.0 - vignette) * vignette_strength;
 
 	float grain = grain_hash(FRAGCOORD.xy) - 0.5;
