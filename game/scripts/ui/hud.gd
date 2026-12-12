@@ -94,11 +94,11 @@ func _make_vehicle_panel(left_side: bool) -> PanelContainer:
 		panel.anchor_left = 0.0
 		panel.anchor_right = 0.0
 		panel.offset_left = 12
-		panel.offset_right = 174
+		panel.offset_right = 180
 	else:
 		panel.anchor_left = 1.0
 		panel.anchor_right = 1.0
-		panel.offset_left = -225
+		panel.offset_left = -250
 		panel.offset_right = -12
 	panel.offset_top = -88
 	panel.offset_bottom = -12
