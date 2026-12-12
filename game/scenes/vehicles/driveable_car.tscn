@@ -3,14 +3,14 @@
 [ext_resource type="Script" path="res://game/scripts/vehicles/driveable_car.gd" id="1_car"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_car"]
-size = Vector3(2.05, 1.12, 4.45)
+size = Vector3(2.05, 1.8, 4.45)
 
 [node name="DriveableCar" type="CharacterBody3D"]
 script = ExtResource("1_car")
 floor_snap_length = 0.35
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
-position = Vector3(0, 0.62, 0)
+position = Vector3(0, 0.96, 0)
 shape = SubResource("BoxShape3D_car")
 
 [node name="CameraPivot" type="Node3D" parent="."]
