@@ -2,7 +2,7 @@ extends Node3D
 class_name PeakWorldBuilder
 
 @export_range(1, 5, 1) var block_count: int = 3
-@export var block_spacing: float = 34.0
+@export var block_spacing: float = 24.0
 @export var seed_value: int = 2700
 
 var _rng := RandomNumberGenerator.new()
@@ -322,9 +322,9 @@ func _create_parked_cars() -> void:
 		var car_body := StaticBody3D.new()
 		var car_collision := CollisionShape3D.new()
 		var car_shape := BoxShape3D.new()
-		car_shape.size = Vector3(2.0, 1.15, 4.0)
+		car_shape.size = Vector3(2.0, 1.6, 4.0)
 		car_collision.shape = car_shape
-		car_collision.position.y = 0.72
+		car_collision.position.y = 0.85
 		car_body.add_child(car_collision)
 		car.add_child(car_body)
 		_add_car_box(car, Vector3(2.0, 0.62, 4.0), Vector3(0, 0.68, 0), body_materials[index % body_materials.size()])
