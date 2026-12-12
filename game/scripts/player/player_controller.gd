@@ -33,6 +33,7 @@ var _look_touch_index: int = -1
 var _move_touch_origin: Vector2 = Vector2.ZERO
 var _fire_cooldown: float = 0.0
 var selected_item: StringName = &""
+var _driving_vehicle: PeakDriveableCar
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
@@ -110,11 +111,50 @@ func toggle_flashlight() -> void:
 	flashlight_changed.emit(flashlight_on)
 
 func interact() -> void:
-	if health <= 0.0 or not interaction_ray.is_colliding():
+	if health <= 0.0:
+		return
+	var nearest_vehicle: PeakDriveableCar
+	var nearest_distance: float = 4.5
+	for candidate in get_tree().get_nodes_in_group("vehicle_interactables"):
+		if candidate is PeakDriveableCar:
+			var distance := global_position.distance_to(candidate.global_position)
+			if distance < nearest_distance:
+				nearest_distance = distance
+				nearest_vehicle = candidate
+	if nearest_vehicle != null:
+		nearest_vehicle.interact(self)
+		return
+	if not interaction_ray.is_colliding():
 		return
 	var target: Object = interaction_ray.get_collider()
 	if target != null and target.has_method("interact"):
 		target.call("interact", self)
+
+func enter_vehicle(vehicle: PeakDriveableCar) -> void:
+	if health <= 0.0 or _driving_vehicle != null:
+		return
+	_driving_vehicle = vehicle
+	_release_touch_move()
+	visible = false
+	collision_layer = 0
+	collision_mask = 0
+	velocity = Vector3.ZERO
+	camera.current = false
+	set_physics_process(false)
+	set_process(false)
+	set_process_unhandled_input(false)
+
+func exit_vehicle(exit_position: Vector3) -> void:
+	_driving_vehicle = null
+	global_position = exit_position
+	velocity = Vector3.ZERO
+	visible = true
+	collision_layer = 1
+	collision_mask = 1
+	set_physics_process(true)
+	set_process(true)
+	set_process_unhandled_input(health > 0.0)
+	camera.make_current()
 
 func fire() -> void:
 	if _fire_cooldown > 0.0 or health <= 0.0:
