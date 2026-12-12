@@ -286,7 +286,7 @@ func _create_distant_skyline() -> void:
 	var skyline_material := _material(Color("#547385"), 0.32, 0.48)
 	for index in range(10):
 		var side := -1.0 if index % 2 == 0 else 1.0
-		var lane := float(index / 2)
+		var lane := float(index) * 0.5
 		var height := 28.0 + float((index * 7) % 23)
 		var width := 10.0 + float(index % 3) * 2.0
 		var depth := 10.0 + float((index + 1) % 3) * 2.0
