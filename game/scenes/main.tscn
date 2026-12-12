@@ -12,7 +12,7 @@ script = ExtResource("1_main")
 script = ExtResource("2_world")
 
 [node name="Player" parent="." instance=ExtResource("3_player")]
-position = Vector3(0, 1.2, 8)
+position = Vector3(0, 0.05, 8)
 
 [node name="HUD" type="CanvasLayer" parent="."]
 script = ExtResource("4_hud")
