@@ -300,7 +300,7 @@ func _create_road_details() -> void:
 	for side in [-1.0, 1.0]:
 		_add_box("RoadEdgeLine", Vector3(0.1, 0.025, 250), Vector3(side * 5.55, 0.075, 0), road_edge, false)
 		for stripe in range(12):
-			var stripe_z := side * 8.0 + (float(stripe) - 5.5) * 0.74
+			var stripe_z: float = float(side) * 8.0 + (float(stripe) - 5.5) * 0.74
 			_add_box("CrosswalkStripe", Vector3(9.5, 0.025, 0.38), Vector3(0, 0.085, stripe_z), road_edge, false)
 	for z in range(-112, 113, 16):
 		for side in [-1.0, 1.0]:
