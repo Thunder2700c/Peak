@@ -11,6 +11,7 @@ var _slot_grid: GridContainer
 var _selected_label: Label
 var _player: PeakPlayerController
 var _selected_slot: int = 0
+var _slot_size: float = 76.0
 
 func _ready() -> void:
 	_build_hud()
@@ -114,8 +115,11 @@ func _build_inventory_panel() -> void:
 	_inventory_panel.anchor_right = 0.5
 	_inventory_panel.anchor_top = 0.5
 	_inventory_panel.anchor_bottom = 0.5
-	_inventory_panel.offset_left = -190
-	_inventory_panel.offset_right = 190
+	var viewport_width := get_viewport().get_visible_rect().size.x
+	var panel_width := minf(viewport_width * 0.92, 420.0)
+	_slot_size = clampf((panel_width - 56.0) / 4.0, 54.0, 76.0)
+	_inventory_panel.offset_left = -panel_width * 0.5
+	_inventory_panel.offset_right = panel_width * 0.5
 	_inventory_panel.offset_top = -150
 	_inventory_panel.offset_bottom = 150
 	_inventory_panel.visible = false
@@ -209,7 +213,7 @@ func _refresh_slots(items: Dictionary) -> void:
 	var ids: Array[StringName] = _player.inventory.get_item_ids()
 	for index in range(8):
 		var button := Button.new()
-		button.custom_minimum_size = Vector2(76, 66)
+		button.custom_minimum_size = Vector2(_slot_size, 66)
 		if index < ids.size():
 			var item_id := ids[index]
 			button.text = "%s\nx%d" % [String(item_id).to_upper(), int(items.get(String(item_id), 0))]
