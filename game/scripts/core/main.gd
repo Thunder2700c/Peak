@@ -3,10 +3,13 @@ extends Node3D
 @onready var player: PeakPlayerController = $Player
 @onready var hud: PeakHUD = $HUD
 @onready var save_system: PeakSaveSystem = $SaveSystem
+@onready var driveable_car: PeakDriveableCar = $DriveableCar
 
 func _ready() -> void:
 	PeakInputSetup.install_defaults()
 	hud.bind_player(player)
+	driveable_car.vehicle_entered.connect(hud.show_vehicle_controls)
+	driveable_car.vehicle_exited.connect(hud.hide_vehicle_controls)
 	if save_system.has_save():
 		var result := save_system.load_session(player)
 		if result.get("loaded", false):
