@@ -32,6 +32,7 @@ var _move_touch_index: int = -1
 var _look_touch_index: int = -1
 var _move_touch_origin: Vector2 = Vector2.ZERO
 var _fire_cooldown: float = 0.0
+var selected_item: StringName = &""
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
@@ -122,6 +123,8 @@ func fire() -> void:
 		_inventory_updated()
 		return
 	_fire_cooldown = fire_interval
+	if has_node("Head/Camera3D/WeaponView"):
+		get_node("Head/Camera3D/WeaponView").call("play_fire")
 	_inventory_updated()
 	if not interaction_ray.is_colliding():
 		return
@@ -135,6 +138,14 @@ func use_medkit() -> bool:
 	heal(medkit_heal)
 	_inventory_updated()
 	return true
+
+func select_inventory_item(item_id: StringName) -> void:
+	selected_item = item_id
+
+func use_selected_item() -> bool:
+	if selected_item == &"medkit":
+		return use_medkit()
+	return false
 
 func add_item(item_id: StringName, amount: int) -> int:
 	var remaining := inventory.add_item(item_id, amount)
