@@ -185,6 +185,8 @@ func load_save_data(data: Dictionary) -> void:
 	_inventory_updated()
 	set_physics_process(health > 0.0)
 	set_process_unhandled_input(health > 0.0)
+	if health <= 0.0:
+		died.emit()
 
 func _handle_touch(event: InputEventScreenTouch) -> void:
 	if event.pressed:
