@@ -185,7 +185,7 @@ func _build_vehicle_visuals() -> void:
 			tire_mesh.bottom_radius = 0.35
 			tire_mesh.height = 0.24
 			wheel.mesh = tire_mesh
-			wheel.position = Vector3(side * 1.0, 0.39, axle)
+			wheel.position = Vector3(side * 1.0, 0.42, axle)
 			wheel.rotation.z = PI * 0.5
 			wheel.material_override = rubber
 			visuals.add_child(wheel)
