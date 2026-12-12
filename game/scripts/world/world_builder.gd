@@ -57,6 +57,7 @@ func _textured_material(albedo_path: String, normal_path: String, tint: Color, a
 	if not arm_path.is_empty():
 		var arm := load(arm_path) as Texture2D
 		if arm != null:
+			material.metallic = 1.0
 			material.ao_enabled = true
 			material.ao_texture = arm
 			material.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
@@ -67,6 +68,7 @@ func _textured_material(albedo_path: String, normal_path: String, tint: Color, a
 	if not roughness_path.is_empty():
 		material.roughness_texture = load(roughness_path) as Texture2D
 	if not metallic_path.is_empty():
+		material.metallic = 1.0
 		material.metallic_texture = load(metallic_path) as Texture2D
 	if not ao_path.is_empty():
 		material.ao_enabled = true
