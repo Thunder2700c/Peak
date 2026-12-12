@@ -1,0 +1,114 @@
+extends Node3D
+class_name PeakWorldBuilder
+
+@export var block_count: int = 5
+@export var block_spacing: float = 34.0
+@export var seed_value: int = 2700
+
+var _rng := RandomNumberGenerator.new()
+var _ground_material: StandardMaterial3D
+var _road_material: StandardMaterial3D
+var _building_materials: Array[StandardMaterial3D] = []
+
+func _ready() -> void:
+	_rng.seed = seed_value
+	_create_materials()
+	_create_environment()
+	_create_ground()
+	_create_city_blocks()
+
+func _create_materials() -> void:
+	_ground_material = _material(Color("#66715f"), 0.95)
+	_road_material = _material(Color("#30343a"), 0.9)
+	_building_materials = [
+		_material(Color("#9a8877"), 0.88),
+		_material(Color("#697985"), 0.82),
+		_material(Color("#b3a28c"), 0.9),
+		_material(Color("#58665e"), 0.9)
+	]
+
+func _material(color: Color, roughness_value: float) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness_value
+	return material
+
+func _create_environment() -> void:
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color("#26394b")
+	sky_material.sky_horizon_color = Color("#b6a18b")
+	sky_material.ground_bottom_color = Color("#343b3c")
+	sky_material.ground_horizon_color = Color("#8e8273")
+	sky.sky_material = sky_material
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color("#8b9aa3")
+	environment.ambient_light_energy = 0.55
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var world_environment := WorldEnvironment.new()
+	world_environment.environment = environment
+	add_child(world_environment)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
+	sun.light_color = Color("#f1d9b7")
+	sun.light_energy = 1.1
+	sun.shadow_enabled = true
+	add_child(sun)
+
+func _create_ground() -> void:
+	_add_box("Terrain", Vector3(260.0, 1.0, 260.0), Vector3(0.0, -0.55, 0.0), _ground_material, true)
+	_add_box("MainRoad", Vector3(12.0, 0.12, 260.0), Vector3.ZERO, _road_material, true)
+	_add_box("CrossRoad", Vector3(260.0, 0.12, 12.0), Vector3(0.0, 0.02, 0.0), _road_material, true)
+	for side in [-1.0, 1.0]:
+		_add_box("Sidewalk", Vector3(3.0, 0.22, 260.0), Vector3(side * 7.5, 0.05, 0.0), _material(Color("#9b9a8d"), 0.95), true)
+
+func _create_city_blocks() -> void:
+	for x in range(-block_count, block_count + 1):
+		for z in range(-block_count, block_count + 1):
+			if absf(float(x)) < 1.0 or absf(float(z)) < 1.0:
+				continue
+			var center := Vector3(float(x) * block_spacing, 0.0, float(z) * block_spacing)
+			var width := _rng.randf_range(8.0, 13.0)
+			var depth := _rng.randf_range(8.0, 13.0)
+			var height := _rng.randf_range(7.0, 23.0)
+			var material := _building_materials[_rng.randi_range(0, _building_materials.size() - 1)]
+			_add_building(center, Vector3(width, height, depth), material)
+
+func _add_building(center: Vector3, size: Vector3, material: StandardMaterial3D) -> void:
+	var building := Node3D.new()
+	building.name = "Building"
+	building.position = center
+	add_child(building)
+	var mesh_instance := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh_instance.mesh = mesh
+	mesh_instance.position.y = size.y * 0.5
+	mesh_instance.material_override = material
+	building.add_child(mesh_instance)
+	var body := StaticBody3D.new()
+	body.position.y = size.y * 0.5
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	collision.shape = shape
+	body.add_child(collision)
+	building.add_child(body)
+	_add_windows(building, size)
+
+func _add_windows(parent: Node3D, size: Vector3) -> void:
+	var window_material := _material(Color("#526875"), 0.28)
+	var floors := maxi(1, int(size.y / 3.2))
+	for floor_index in range(floors):
+		var y := 1.6 + float(floor_index) * 3.0
+		for side in [-1.0, 1.0]:
+			var window := MeshInstance3D.new()
+			var mesh := BoxMesh.new()
+			mesh.size = Vector3(0.08, 1.05, 1.35)
+			window.mesh = mesh
+			window.position = Vector3(side * (size.x * 0.5 + 0.045), y, 0.0)
+			window.material_override = window_material
+			parent.add_child(window)

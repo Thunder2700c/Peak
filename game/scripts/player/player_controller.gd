@@ -1,0 +1,96 @@
+extends CharacterBody3D
+class_name PeakPlayerController
+
+signal health_changed(current: float, maximum: float)
+signal flashlight_changed(is_on: bool)
+
+@export_category("Movement")
+@export var walk_speed: float = 4.8
+@export var sprint_speed: float = 7.0
+@export var ground_acceleration: float = 18.0
+@export var air_acceleration: float = 5.0
+@export var jump_velocity: float = 4.8
+@export var gravity: float = 15.0
+@export_category("Look")
+@export var mouse_sensitivity: float = 0.0022
+@export var touch_sensitivity: float = 0.0032
+@export var max_pitch_degrees: float = 85.0
+@export_category("Survival")
+@export var max_health: float = 100.0
+
+var health: float = 100.0
+var flashlight_on: bool = false
+
+@onready var head: Node3D = $Head
+@onready var camera: Camera3D = $Head/Camera3D
+@onready var flashlight: SpotLight3D = $Head/Camera3D/Flashlight
+@onready var interaction_ray: RayCast3D = $Head/Camera3D/InteractionRay
+
+func _ready() -> void:
+	health = max_health
+	floor_snap_length = 0.35
+	floor_max_angle = deg_to_rad(48.0)
+	add_to_group("player")
+	if not OS.has_feature("mobile"):
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		_apply_look(event.relative, mouse_sensitivity)
+	elif event is InputEventScreenDrag:
+		_apply_look(event.relative, touch_sensitivity)
+	elif event.is_action_pressed("pause"):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
+	elif event.is_action_pressed("flashlight"):
+		toggle_flashlight()
+	elif event.is_action_pressed("interact"):
+		interact()
+	elif event.is_action_pressed("fire"):
+		fire()
+
+func _apply_look(delta: Vector2, sensitivity: float) -> void:
+	rotate_y(-delta.x * sensitivity)
+	var pitch := head.rotation.x - delta.y * sensitivity
+	head.rotation.x = clampf(pitch, deg_to_rad(-max_pitch_degrees), deg_to_rad(max_pitch_degrees))
+
+func _physics_process(delta: float) -> void:
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+	elif Input.is_action_just_pressed("jump"):
+		velocity.y = jump_velocity
+
+	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var wish_direction := global_basis * Vector3(input_vector.x, 0.0, input_vector.y)
+	wish_direction.y = 0.0
+	wish_direction = wish_direction.normalized()
+	var speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
+	var acceleration := ground_acceleration if is_on_floor() else air_acceleration
+	var target := wish_direction * speed
+	velocity.x = move_toward(velocity.x, target.x, acceleration * delta)
+	velocity.z = move_toward(velocity.z, target.z, acceleration * delta)
+	move_and_slide()
+
+func toggle_flashlight() -> void:
+	flashlight_on = not flashlight_on
+	flashlight.visible = flashlight_on
+	flashlight_changed.emit(flashlight_on)
+
+func interact() -> void:
+	if not interaction_ray.is_colliding():
+		return
+	var target := interaction_ray.get_collider() as Node
+	if target != null and target.has_method("interact"):
+		target.call("interact")
+
+func fire() -> void:
+	if not interaction_ray.is_colliding():
+		return
+	var target := interaction_ray.get_collider() as Node
+	if target != null and target.has_method("take_damage"):
+		target.call("take_damage", 25.0)
+
+func apply_damage(amount: float) -> void:
+	health = clampf(health - maxf(amount, 0.0), 0.0, max_health)
+	health_changed.emit(health, max_health)
+	if health <= 0.0:
+		set_physics_process(false)
