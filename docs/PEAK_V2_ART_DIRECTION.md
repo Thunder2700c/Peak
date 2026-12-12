@@ -15,7 +15,7 @@ These are high-level art references only. PEAK uses its own geometry, materials,
 ## Rendering and shader milestone
 - Custom sky shader with a stylized blue-to-warm horizon gradient, a soft sun halo and procedural cloud shapes rendered in a half-resolution sky pass.
 - AgX tone mapping, restrained bloom, depth fog with aerial perspective, and subtle saturation/contrast tuning.
-- A lightweight full-screen grade adds gentle vignette, fine grain and very subtle chromatic separation; it is drawn beneath the HUD.
+- A lightweight full-screen grade adds gentle vignette, fine grain and subtle cinematic contrast; it is drawn beneath the HUD.
 - Balanced quality enables modest SSAO; High additionally enables half-resolution screen-space reflections. Performance disables both.
 - PBR material wiring now consumes the existing AO/roughness/metallic maps as well as albedo and normal maps, rather than discarding the packed material channels.
 
