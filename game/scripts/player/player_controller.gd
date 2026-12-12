@@ -151,8 +151,8 @@ func exit_vehicle(exit_position: Vector3) -> void:
 	visible = true
 	collision_layer = 1
 	collision_mask = 1
-	set_physics_process(true)
-	set_process(true)
+	set_physics_process(health > 0.0)
+	set_process(health > 0.0)
 	set_process_unhandled_input(health > 0.0)
 	camera.make_current()
 
@@ -198,7 +198,10 @@ func apply_damage(amount: float) -> void:
 	health = clampf(health - maxf(amount, 0.0), 0.0, max_health)
 	health_changed.emit(health, max_health)
 	if health <= 0.0:
+		if _driving_vehicle != null:
+			_driving_vehicle.exit_vehicle()
 		set_physics_process(false)
+		set_process(false)
 		set_process_unhandled_input(false)
 		died.emit()
 
