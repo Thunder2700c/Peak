@@ -112,3 +112,23 @@ func _add_windows(parent: Node3D, size: Vector3) -> void:
 			window.position = Vector3(side * (size.x * 0.5 + 0.045), y, 0.0)
 			window.material_override = window_material
 			parent.add_child(window)
+
+func _add_box(node_name: String, size: Vector3, at: Vector3, material: Material, collision_enabled: bool) -> void:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = node_name
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh_instance.mesh = mesh
+	mesh_instance.position = at
+	mesh_instance.material_override = material
+	add_child(mesh_instance)
+	if collision_enabled:
+		var body := StaticBody3D.new()
+		body.name = node_name + "Collision"
+		body.position = at
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = size
+		collision.shape = shape
+		body.add_child(collision)
+		add_child(body)
