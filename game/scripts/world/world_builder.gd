@@ -4,6 +4,7 @@ class_name PeakWorldBuilder
 @export_range(1, 5, 1) var block_count: int = 3
 @export var block_spacing: float = 24.0
 @export var seed_value: int = 2700
+@export_enum("Performance:0", "Balanced:1", "High:2") var visual_quality: int = 1
 
 var _rng := RandomNumberGenerator.new()
 var _ground_material: StandardMaterial3D
@@ -26,13 +27,13 @@ func _ready() -> void:
 	_create_distant_skyline()
 
 func _create_materials() -> void:
-	_ground_material = _textured_material("res://assets/ground_textures/dry_river_pebbles_diff_2k.jpg", "res://assets/ground_textures/dry_river_pebbles_nor_gl_2k.jpg", Color("#b4b0a0"))
-	_grass_material = _textured_material("res://assets/ground_textures/sparse_grass_diff_2k.jpg", "res://assets/ground_textures/sparse_grass_nor_gl_2k.jpg", Color("#9aa18b"))
+	_ground_material = _textured_material("res://assets/ground_textures/dry_river_pebbles_diff_2k.jpg", "res://assets/ground_textures/dry_river_pebbles_nor_gl_2k.jpg", Color("#b4b0a0"), "res://assets/ground_textures/dry_river_pebbles_arm_2k.jpg")
+	_grass_material = _textured_material("res://assets/ground_textures/sparse_grass_diff_2k.jpg", "res://assets/ground_textures/sparse_grass_nor_gl_2k.jpg", Color("#9aa18b"), "res://assets/ground_textures/sparse_grass_arm_2k.jpg")
 	_road_material = _material(Color("#202b35"), 0.48, 0.12)
 	_window_material = _material(Color("#6e9bad"), 0.2, 0.48)
 	_trim_material = _material(Color("#202b33"), 0.58, 0.35)
-	var concrete := _textured_material("res://assets/wall_textures/rebar_reinforced_concrete_diff_2k.jpg", "res://assets/wall_textures/rebar_reinforced_concrete_nor_gl_2k.jpg", Color("#b8b7b1"))
-	var metal := _textured_material("res://assets/metal_box_texture/metal_plate_02_diff_2k.png", "res://assets/metal_box_texture/metal_plate_02_nor_gl_2k.png", Color("#8d9da2"))
+	var concrete := _textured_material("res://assets/wall_textures/rebar_reinforced_concrete_diff_2k.jpg", "res://assets/wall_textures/rebar_reinforced_concrete_nor_gl_2k.jpg", Color("#b8b7b1"), "res://assets/wall_textures/rebar_reinforced_concrete_arm_2k.jpg")
+	var metal := _textured_material("res://assets/metal_box_texture/metal_plate_02_diff_2k.png", "res://assets/metal_box_texture/metal_plate_02_nor_gl_2k.png", Color("#8d9da2"), "", "res://assets/metal_box_texture/metal_plate_02_rough_2k.png", "res://assets/metal_box_texture/metal_plate_02_metal_2k.png", "res://assets/metal_box_texture/metal_plate_02_ao_2k.png")
 	var glass_tower := _material(Color("#31566c"), 0.2, 0.62)
 	var warm_stone := _material(Color("#a99b89"), 0.86, 0.0)
 	_building_materials = [concrete, metal, glass_tower, warm_stone]
@@ -43,7 +44,7 @@ func _create_materials() -> void:
 		_material(Color("#90a9ff"), 0.28, 0.08, true)
 	]
 
-func _textured_material(albedo_path: String, normal_path: String, tint: Color) -> StandardMaterial3D:
+func _textured_material(albedo_path: String, normal_path: String, tint: Color, arm_path: String = "", roughness_path: String = "", metallic_path: String = "", ao_path: String = "") -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	var albedo := load(albedo_path) as Texture2D
 	var normal := load(normal_path) as Texture2D
@@ -53,7 +54,24 @@ func _textured_material(albedo_path: String, normal_path: String, tint: Color) -
 	if normal != null:
 		material.normal_enabled = true
 		material.normal_texture = normal
-	material.roughness = 0.9
+	if not arm_path.is_empty():
+		var arm := load(arm_path) as Texture2D
+		if arm != null:
+			material.ao_enabled = true
+			material.ao_texture = arm
+			material.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+			material.roughness_texture = arm
+			material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+			material.metallic_texture = arm
+			material.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
+	if not roughness_path.is_empty():
+		material.roughness_texture = load(roughness_path) as Texture2D
+	if not metallic_path.is_empty():
+		material.metallic_texture = load(metallic_path) as Texture2D
+	if not ao_path.is_empty():
+		material.ao_enabled = true
+		material.ao_texture = load(ao_path) as Texture2D
+	material.roughness = 0.9 if "ground_textures" in albedo_path else 0.72
 	material.uv1_scale = Vector3(8, 8, 1) if "ground_textures" in albedo_path else Vector3(2.5, 2.5, 1)
 	return material
 
@@ -71,27 +89,95 @@ func _create_environment() -> void:
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
-	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color("#3b75a4")
-	sky_material.sky_horizon_color = Color("#c6d9e4")
-	sky_material.ground_bottom_color = Color("#364a54")
-	sky_material.ground_horizon_color = Color("#a0b4bb")
+	var sky_shader := load("res://game/shaders/peak_sky.gdshader") as Shader
+	var sky_material := ShaderMaterial.new()
+	sky_material.shader = sky_shader
+	sky_material.set_shader_parameter("zenith_color", Color("#284d78"))
+	sky_material.set_shader_parameter("horizon_color", Color("#d5e2e8"))
+	sky_material.set_shader_parameter("lower_horizon_color", Color("#91a7b4"))
+	sky_material.set_shader_parameter("cloud_color", Color("#f4f5f3"))
+	sky_material.set_shader_parameter("cloud_coverage", 0.46)
+	sky_material.set_shader_parameter("cloud_opacity", 0.38)
+	sky_material.set_shader_parameter("sun_glow", 0.62)
 	sky.sky_material = sky_material
 	environment.sky = sky
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("#b7c9d4")
-	environment.ambient_light_energy = 0.72
-	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	environment.ambient_light_energy = 0.92
+	environment.ambient_light_sky_contribution = 0.88
+	environment.tonemap_mode = Environment.TONE_MAPPER_AGX
+	environment.tonemap_agx_contrast = 1.18
+	environment.tonemap_exposure = 1.0
+
+	# A restrained bloom keeps emissive lights luminous without washing out the frame.
+	environment.glow_enabled = true
+	environment.glow_intensity = 0.58
+	environment.glow_bloom = 0.08
+	environment.glow_hdr_threshold = 1.15
+	environment.glow_hdr_luminance_cap = 8.0
+
+	# Depth fog gives the skyline and far streets a soft atmospheric falloff.
+	environment.fog_enabled = true
+	environment.fog_light_color = Color("#a9c1d0")
+	environment.fog_light_energy = 0.82
+	environment.fog_density = 0.00135
+	environment.fog_depth_begin = 28.0
+	environment.fog_depth_end = 170.0
+	environment.fog_depth_curve = 1.35
+	environment.fog_sun_scatter = 0.18
+	environment.fog_aerial_perspective = 0.62
+
+	# Balanced is the Android default; High adds screen-space reflections.
+	environment.ssao_enabled = visual_quality >= 1
+	environment.ssao_radius = 0.85
+	environment.ssao_intensity = 1.15
+	environment.ssao_power = 1.32
+	environment.ssao_detail = 0.28
+	environment.ssao_horizon = 0.055
+	environment.ssao_sharpness = 0.92
+	environment.ssr_enabled = visual_quality >= 2
+	environment.ssr_max_steps = 32
+	environment.ssr_fade_in = 0.12
+	environment.ssr_fade_out = 1.4
+
+	# Gentle anime-inspired grading: richer colour, lifted daylight and controlled contrast.
+	environment.adjustment_enabled = true
+	environment.adjustment_brightness = 1.025
+	environment.adjustment_contrast = 1.055
+	environment.adjustment_saturation = 1.12
+
 	var world_environment := WorldEnvironment.new()
 	world_environment.environment = environment
 	add_child(world_environment)
+	_create_screen_grade()
+
 	var sun := DirectionalLight3D.new()
+	sun.name = "Sun"
 	sun.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
-	sun.light_color = Color("#fff0d7")
-	sun.light_energy = 1.25
-	sun.directional_shadow_max_distance = 90.0
+	sun.light_color = Color("#fff0df")
+	sun.light_energy = 1.18
+	sun.light_angular_distance = 0.42
+	sun.directional_shadow_max_distance = 82.0
+	sun.shadow_blur = 1.2
 	sun.shadow_enabled = true
 	add_child(sun)
+
+func _create_screen_grade() -> void:
+	var grade_shader := load("res://game/shaders/cinematic_grade.gdshader") as Shader
+	if grade_shader == null:
+		push_warning("PEAK visual grade shader could not be loaded.")
+		return
+	var canvas_layer := CanvasLayer.new()
+	canvas_layer.name = "CinematicGrade"
+	canvas_layer.layer = 0
+	var overlay := ColorRect.new()
+	overlay.name = "GradeOverlay"
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var material := ShaderMaterial.new()
+	material.shader = grade_shader
+	overlay.material = material
+	canvas_layer.add_child(overlay)
+	add_child(canvas_layer)
 
 func _create_ground() -> void:
 	_add_box("Terrain", Vector3(260.0, 1.0, 260.0), Vector3(0.0, -0.55, 0.0), _ground_material, true)
